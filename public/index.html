@@ -10,6 +10,7 @@
 </head>
 <body>
 <div id="app">
+  <button id="btn-fs-menu" class="tiny fsbtn" title="Tela cheia (tecla F)">⛶ Tela cheia</button>
 
   <!-- MENU -->
   <section id="menu" class="screen">
@@ -43,6 +44,12 @@
       </label>
       <label>Visão dos Caçadores
         <select id="l-fog"><option value="on" selected>Só a própria tela</option><option value="off">Mapa inteiro</option></select>
+      </label>
+      <label>Quando um bot pega o Devorador
+        <select id="l-handoff"><option value="0">O bot vira o Devorador</option><option value="1">Sorteia um jogador humano</option></select>
+      </label>
+      <label>Com só 1 jogador humano
+        <select id="l-classic"><option value="0">Normal</option><option value="1">Clássico: sempre Devorador, 3 vidas</option></select>
       </label>
     </div>
     <div class="row">
@@ -92,6 +99,12 @@
       <label>Visão dos Caçadores
         <select id="lb-fog"><option value="1">Só a própria tela</option><option value="0">Mapa inteiro</option></select>
       </label>
+      <label>Quando um bot pega o Devorador
+        <select id="lb-handoff"><option value="0">O bot vira o Devorador</option><option value="1">Sorteia um jogador humano</option></select>
+      </label>
+      <label>Com só 1 jogador humano
+        <select id="lb-classic"><option value="0">Normal</option><option value="1">Clássico: sempre Devorador, 3 vidas</option></select>
+      </label>
     </div>
     <p id="lb-host" class="muted small hidden">⚠️ Você é o anfitrião: a partida roda no seu navegador. Deixe esta aba aberta e visível.</p>
     <div class="row">
@@ -113,6 +126,12 @@
       </label>
       <label>Dificuldade dos bots
         <select id="tv-bot"><option value="easy">Fácil</option><option value="normal" selected>Normal</option><option value="hard">Difícil</option></select>
+      </label>
+      <label>Quando um bot pega o Devorador
+        <select id="tv-handoff"><option value="0">O bot vira o Devorador</option><option value="1">Sorteia um jogador humano</option></select>
+      </label>
+      <label>Com só 1 jogador humano
+        <select id="tv-classic"><option value="0">Normal</option><option value="1">Clássico: sempre Devorador, 3 vidas</option></select>
       </label>
     </div>
     <div class="row">
@@ -169,6 +188,8 @@
       <li><b>Telas:</b> o Devorador vê o mapa inteiro. Cada Caçador tem a <b>própria tela</b>, que segue ele pelo labirinto, e os Caçadores veem as telas uns dos outros, mas não o resto do mapa.</li>
       <li><b>Mesmo aparelho:</b> se o Devorador e algum Caçador jogam no mesmo aparelho, a tela se divide: telas dos Caçadores em cima e o mapa inteiro embaixo. Se você só tem Caçadores, aparecem só as telas deles. No online, cada um vê de acordo com o próprio papel.</li>
       <li>Vence quem chegar primeiro aos pontos da partida.</li>
+      <li><b>Bot pegou o Devorador:</b> por padrão o bot vira o Devorador. Com a opção <b>"Sorteia um jogador humano"</b>, o bot fica com os 1.600 pontos, mas um dos jogadores humanos que eram Caçadores é sorteado para ser o Devorador.</li>
+      <li><b>Modo clássico (1 jogador):</b> com só um humano, ele pode ser <b>sempre o Devorador, com 3 vidas</b>, contra três Caçadores bots. Cada captura tira uma vida; perdeu as 3, acabou. Chegue aos pontos da partida para vencer.</li>
       <li><b>Modo TV + Celular:</b> como no clássico, os Caçadores jogam no computador e o Devorador joga no celular. Quem pegar o Devorador pega o celular. Precisa do servidor do jogo rodando.</li>
       <li><b>Controles:</b> setas ou WASD (ou IJKL), controle (direcional/analógico), ou toque/deslize no celular. <b>P</b> ou <b>Esc</b> pausa a partida local.</li>
     </ul>
@@ -189,6 +210,7 @@
     <div id="topbtns">
       <button id="btn-mute" class="tiny" title="Som">🔊</button>
       <button id="btn-pause" class="tiny" title="Pausar / sair">⏸</button>
+      <button id="btn-fs" class="tiny" title="Tela cheia (tecla F)">⛶</button>
     </div>
   </section>
 </div>

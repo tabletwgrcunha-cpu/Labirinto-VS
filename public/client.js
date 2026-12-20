@@ -11,8 +11,51 @@
     current = id;
     $('#pad').classList.toggle('hidden', !(id === 'game' && isTouch));
     if (id === 'game') { resize(); }
+    fitScreen();
   }
   let current = 'menu';
+  document.body.classList.toggle('touch', isTouch);
+
+  // Celular: o menu atual inteiro cabe na tela (reduzido), com bordas pretas em volta.
+  function fitScreen() {
+    document.body.classList.toggle('ingame', current === 'game');
+    document.body.classList.toggle('menus', isTouch && current !== 'game');
+    for (const id of SCREENS) if (id !== current) $('#' + id).classList.remove('fit');
+    if (!isTouch || current === 'game') return;
+    const el = $('#' + current);
+    const dw = window.innerWidth > window.innerHeight ? 760 : 440;
+    el.classList.add('fit');
+    el.style.setProperty('--dw', dw + 'px');
+    const k = Math.min(window.innerWidth / dw, window.innerHeight / el.offsetHeight, 1.6) * 0.97;
+    el.style.setProperty('--k', k.toFixed(4));
+  }
+  const fitObserver = new ResizeObserver(() => fitScreen());
+  for (const id of SCREENS) if (id !== 'game') fitObserver.observe($('#' + id));
+  window.addEventListener('resize', fitScreen);
+
+  // Tela cheia (computador): botão nos menus, botão no jogo e tecla F.
+  const fsOk = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  document.body.classList.toggle('no-fs', !fsOk);
+  function isFs() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+  function toggleFs() {
+    if (!fsOk) return;
+    if (isFs()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else {
+      const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
+      try { Promise.resolve(req.call(el)).catch(() => {}); } catch (e) {}
+    }
+  }
+  function fsLabels() {
+    $('#btn-fs-menu').textContent = isFs() ? '✕ Sair da tela cheia' : '⛶ Tela cheia';
+    $('#btn-fs').textContent = isFs() ? '✕' : '⛶';
+  }
+  $('#btn-fs-menu').addEventListener('click', toggleFs);
+  $('#btn-fs').addEventListener('click', toggleFs);
+  document.addEventListener('fullscreenchange', fsLabels);
+  document.addEventListener('webkitfullscreenchange', fsLabels);
+  window.addEventListener('keydown', e => {
+    if (e.code === 'KeyF' && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) { e.preventDefault(); toggleFs(); }
+  });
   document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { Sfx.unlock(); show(b.dataset.go); }));
 
   // ================= SOM =================
@@ -81,11 +124,14 @@
     }
   }
   buildLocalSlots();
-  if (saved) { $('#l-target').value = saved.target; $('#l-bot').value = saved.bot; $('#l-fog').value = saved.fog === 'off' ? 'off' : 'on'; }
+  if (saved) {
+    $('#l-target').value = saved.target; $('#l-bot').value = saved.bot; $('#l-fog').value = saved.fog === 'off' ? 'off' : 'on';
+    $('#l-handoff').value = saved.handoff ? '1' : '0'; $('#l-classic').value = saved.classic ? '1' : '0';
+  }
 
   $('#l-start').addEventListener('click', () => {
     Sfx.unlock();
-    localOpts = { target: +$('#l-target').value, bot: $('#l-bot').value, fog: $('#l-fog').value };
+    localOpts = { target: +$('#l-target').value, bot: $('#l-bot').value, fog: $('#l-fog').value, handoff: $('#l-handoff').value === '1', classic: $('#l-classic').value === '1' };
     localStorage.setItem('lv-local', JSON.stringify(Object.assign({ schemes }, localOpts)));
     startLocal();
   });
@@ -95,7 +141,7 @@
     const fog = localOpts.fog !== 'off';
     game = C.createGame({
       slots: schemes.map((s, i) => ({ kind: s === 'bot' ? 'bot' : 'human', name: s === 'bot' ? 'Bot ' + C.PLAYER_NAMES[i] : C.PLAYER_NAMES[i] })),
-      target: localOpts.target, botLevel: localOpts.bot, fog,
+      target: localOpts.target, botLevel: localOpts.bot, fog, botHandoff: localOpts.handoff, classic: localOpts.classic,
     });
     mode = 'local'; paused = false; resetView();
     show('game');
@@ -213,7 +259,10 @@
     else if (mode === 'phone') btns = `<p class="muted">Aguardando a TV…</p>`;
     else if (lobby && lobby.host === mySlot) btns = `<button id="ov-again" class="big">Jogar de novo</button><button id="ov-lobby" class="ghost">Voltar à sala</button>`;
     else btns = `<p class="muted">Aguardando o anfitrião…</p><button id="ov-quit" class="ghost">Sair da sala</button>`;
-    overlay(`<h3 style="color:${COLORS[w]}">${esc(s.players[w].name)} venceu!</h3>
+    const title = w < 0
+      ? `<h3 style="color:#ff6070">Fim de jogo!</h3><p class="muted">Os Caçadores pegaram você 3 vezes. Pontuação: <b>${s.players[s.eater].score}</b></p>`
+      : `<h3 style="color:${COLORS[w]}">${esc(s.players[w].name)} venceu!</h3>`;
+    overlay(`${title}
       <div class="rank">${rank.map((r, k) => `<div style="--c:${COLORS[r.i]}"><span>${k + 1}º · P${r.i + 1} ${esc(r.p.name)}</span><span>${r.p.score}</span></div>`).join('')}</div>
       <div class="row wrap">${btns}</div>`);
   }
@@ -241,14 +290,19 @@
           break;
         case 'caught':
           Sfx.play('caught'); shake = 14;
+          if (s.classic) {
+            banner(e.lives > 0 ? `${pname(s, e.by)} pegou você!  ${'❤️'.repeat(e.lives)} restante${e.lives > 1 ? 's' : ''}` : 'Você perdeu a última vida!', COLORS[e.by], 1800);
+            break;
+          }
           popups.push({ x: e.x, y: e.y, text: '+' + e.pts, color: COLORS[e.by], t0: performance.now(), big: true });
           banner(`${pname(s, e.by)} pegou ${pname(s, e.victim)}!  +${e.pts}`, COLORS[e.by], 1800);
           break;
         case 'newEater':
           if ((mode === 'tv' || mode === 'phone') && s.players[e.eater].kind === 'human') {
-            banner(`📱 Passe o celular para ${pname(s, e.eater)}!`, COLORS[e.eater], 4200);
+            banner(`${e.drawn ? '🎲 Sorteado! ' : ''}📱 Passe o celular para ${pname(s, e.eater)}!`, COLORS[e.eater], 4200);
             if (mode === 'phone') try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (err) {}
-          } else banner(`${pname(s, e.eater)} é o Devorador!`, COLORS[e.eater], 2000);
+          } else if (e.drawn) banner(`🎲 Sorteio: ${pname(s, e.eater)} é o Devorador!`, COLORS[e.eater], 2600);
+          else banner(`${pname(s, e.eater)} é o Devorador!`, COLORS[e.eater], 2000);
           break;
         case 'clear': Sfx.play('clear'); banner('Labirinto limpo!', '#ffd23f', 2000); break;
         case 'newMaze': banner('Labirinto: ' + C.MAZES[e.maze].name, C.MAZES[e.maze].def.wall, 2200); break;
@@ -370,7 +424,7 @@
   $('#tv-create').addEventListener('click', () => {
     if (!tvSchemes.some(s => s !== 'bot')) { msgEl = '#tv-msg'; return msg('Coloque pelo menos um jogador humano.'); }
     localStorage.setItem('lv-tv', JSON.stringify(tvSchemes));
-    openWs({ t: 'createTV', kinds: tvSchemes.map(s => s === 'bot' ? 'bot' : 'human'), settings: { target: +$('#tv-target').value, botLevel: $('#tv-bot').value } }, 'tv', '#tv-msg');
+    openWs({ t: 'createTV', kinds: tvSchemes.map(s => s === 'bot' ? 'bot' : 'human'), settings: { target: +$('#tv-target').value, botLevel: $('#tv-bot').value, botHandoff: $('#tv-handoff').value === '1', classic: $('#tv-classic').value === '1' } }, 'tv', '#tv-msg');
   });
   $('#tvl-start').addEventListener('click', () => { Sfx.unlock(); wsSend({ t: 'start' }); });
   $('#tvl-leave').addEventListener('click', quitNet);
@@ -421,8 +475,8 @@
   $('#lb-leave').addEventListener('click', quitOnline);
   $('#lb-start').addEventListener('click', () => { Sfx.unlock(); wsSend({ t: 'start' }); });
   $('#lb-copy').addEventListener('click', () => { const i = $('#lb-link'); i.select(); navigator.clipboard && navigator.clipboard.writeText(i.value); $('#lb-copy').textContent = 'Copiado!'; setTimeout(() => $('#lb-copy').textContent = 'Copiar link', 1500); });
-  ['lb-target', 'lb-bot', 'lb-fog'].forEach(id => $('#' + id).addEventListener('change', () => {
-    wsSend({ t: 'settings', settings: { target: +$('#lb-target').value, botLevel: $('#lb-bot').value, fog: $('#lb-fog').value === '1' } });
+  ['lb-target', 'lb-bot', 'lb-fog', 'lb-handoff', 'lb-classic'].forEach(id => $('#' + id).addEventListener('change', () => {
+    wsSend({ t: 'settings', settings: { target: +$('#lb-target').value, botLevel: $('#lb-bot').value, fog: $('#lb-fog').value === '1', botHandoff: $('#lb-handoff').value === '1', classic: $('#lb-classic').value === '1' } });
   }));
 
   function renderLobby() {
@@ -437,7 +491,9 @@
     $('#lb-target').value = String(lobby.settings.target);
     $('#lb-bot').value = lobby.settings.botLevel;
     $('#lb-fog').value = lobby.settings.fog ? '1' : '0';
-    ['lb-target', 'lb-bot', 'lb-fog'].forEach(id => $('#' + id).disabled = !host || lobby.inGame);
+    $('#lb-handoff').value = lobby.settings.botHandoff ? '1' : '0';
+    $('#lb-classic').value = lobby.settings.classic ? '1' : '0';
+    ['lb-target', 'lb-bot', 'lb-fog', 'lb-handoff', 'lb-classic'].forEach(id => $('#' + id).disabled = !host || lobby.inGame);
     $('#lb-start').classList.toggle('hidden', !host);
     $('#lb-host').classList.toggle('hidden', !p2pHosting);
     $('#lb-wait').classList.toggle('hidden', host);
@@ -896,15 +952,16 @@
       highlight = rouletteIndex(now);
       if (highlight !== roulette.last) { roulette.last = highlight; Sfx.play('spin'); }
     }
-    const key = s.players.map(p => p.score + p.role + p.kind + p.name).join('|') + highlight + mine.join(',') + rolling;
+    const key = s.players.map(p => p.score + p.role + p.kind + p.name).join('|') + highlight + mine.join(',') + rolling + s.lives;
     if (key === hudKey) return;
     hudKey = key;
     $('#hud').innerHTML = s.players.map((p, i) => {
       const isE = i === highlight;
-      const role = rolling ? '???' : (p.role === 'eater' ? '👑 Devorador' : '😈 Caçador');
+      let role = rolling ? '???' : (p.role === 'eater' ? '👑 Devorador' : '😈 Caçador');
+      if (s.classic && p.role === 'eater') role = '👑 ' + '❤️'.repeat(Math.max(0, s.lives)) + '🖤'.repeat(Math.max(0, 3 - s.lives));
       return `<div class="card ${isE ? 'eater' : ''}" style="--c:${COLORS[i]}">
         <div class="top"><b>P${i + 1}</b><span class="nm">${esc(p.name)}</span>${mine.includes(i) ? '<span class="me">VOCÊ</span>' : ''}${p.kind === 'bot' ? ' 🤖' : ''}</div>
-        <div class="sc">${p.score}</div><div class="role">${role}</div>
+        <div class="sc">${p.score}${s.classic && p.role === 'eater' ? `<span class="lives">${'❤️'.repeat(Math.max(0, s.lives))}</span>` : ''}</div><div class="role">${role}</div>
         <div class="bar" style="width:${Math.min(100, p.score / s.target * 100)}%"></div></div>`;
     }).join('');
   }

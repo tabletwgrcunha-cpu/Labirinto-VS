@@ -185,6 +185,8 @@
       botLevel: BOT_NOISE[opts.botLevel] !== undefined ? opts.botLevel : 'normal',
       fog: !!opts.fog,
       handoff: opts.handoff || 2.2, // contagem depois de uma captura (maior no modo TV + Celular, para passar o celular)
+      botHandoff: !!opts.botHandoff, // bot que pega o Devorador sorteia um humano (Caçador) para ser o Devorador
+      classic: false, lives: 0,      // modo clássico: 1 humano, sempre Devorador, com vidas
       mazeIdx: Math.floor(Math.random() * MAZES.length),
       round: 1,
       time: 0, playTime: 0,
@@ -206,7 +208,13 @@
         x: 0, y: 0, dir: null, next: null, fright: false, moving: false, pers: 0, releaseAt: 0,
       });
     }
-    g.players[g.eaterId].score = CAPTURE_BONUS;
+    const humans = g.players.filter(p => p.kind === 'human');
+    if (opts.classic && humans.length === 1) {
+      // Modo clássico: o único humano é sempre o Devorador, com 3 vidas; sem os 1.600 pontos.
+      g.classic = true; g.lives = 3; g.eaterId = humans[0].id;
+    } else {
+      g.players[g.eaterId].score = CAPTURE_BONUS;
+    }
     loadMaze(g);
     resetPositions(g);
     g.events.push({ type: 'start', eater: g.eaterId });
@@ -548,6 +556,13 @@
         g.events.push({ type: 'eatHunter', x: h.x, y: h.y, pts, by: e.id, victim: h.id });
         if (checkWin(g)) return;
       } else {
+        if (g.classic) {
+          // Modo clássico: o Devorador perde uma vida e continua sendo o Devorador.
+          g.lives--;
+          g.phase = 'caught'; g.timer = 1.8; g.catcher = h.id;
+          g.events.push({ type: 'caught', x: e.x, y: e.y, by: h.id, victim: e.id, pts: 0, lives: g.lives });
+          return;
+        }
         // Captura! Os 1.600 pontos passam do Devorador para quem pegou.
         const bonus = Math.min(CAPTURE_BONUS, e.score);
         e.score -= bonus; h.score += bonus;
@@ -593,10 +608,28 @@
     if (g.phase === 'caught') {
       g.timer -= dt;
       if (g.timer <= 0) {
-        g.eaterId = g.catcher; g.catcher = -1;
+        if (g.classic) {
+          g.catcher = -1;
+          if (g.lives <= 0) {
+            g.phase = 'over'; g.winner = -1;
+            g.events.push({ type: 'over', winner: -1, lost: true });
+            return;
+          }
+          resetPositions(g);
+          g.phase = 'countdown'; g.timer = 2.2;
+          return;
+        }
+        const old = g.eaterId, catcher = g.players[g.catcher];
+        let next = g.catcher, drawn = false;
+        if (g.botHandoff && catcher.kind === 'bot') {
+          // Opção: o bot não vira o Devorador; sorteia um jogador humano entre os Caçadores.
+          const cands = g.players.filter(p => p.kind === 'human' && p.id !== old);
+          if (cands.length) { next = cands[Math.floor(Math.random() * cands.length)].id; drawn = true; }
+        }
+        g.eaterId = next; g.catcher = -1;
         resetPositions(g);
-        g.phase = 'countdown'; g.timer = g.handoff;
-        g.events.push({ type: 'newEater', eater: g.eaterId });
+        g.phase = 'countdown'; g.timer = g.handoff + (drawn ? 0.8 : 0);
+        g.events.push({ type: 'newEater', eater: g.eaterId, drawn, by: catcher.id });
       }
       return;
     }
@@ -646,6 +679,7 @@
       t: r(g.time), maze: g.mazeIdx, phase: g.phase, timer: r(g.timer),
       power: r(g.powerTime), powerMax: g.powerMax, round: g.round, target: g.target,
       eater: g.eaterId, catcher: g.catcher, winner: g.winner, fog: g.fog, handoff: g.handoff,
+      classic: g.classic, lives: g.lives, botHandoff: g.botHandoff,
       pellets: pelletString(g), left: g.pelletsLeft,
       players: g.players.map(p => ({
         x: r(p.x), y: r(p.y), dir: p.dir, role: p.role, state: p.state, fr: p.fright,

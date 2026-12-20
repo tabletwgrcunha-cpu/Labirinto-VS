@@ -62,11 +62,13 @@
         room.game = Core.createGame({
           slots: room.kinds.map((k, i) => k === 'human' ? { kind: 'human', name: Core.PLAYER_NAMES[i] } : { kind: 'bot', name: 'Bot ' + Core.PLAYER_NAMES[i] }),
           target: room.settings.target, botLevel: room.settings.botLevel, fog: true, handoff: 5,
+          botHandoff: room.settings.botHandoff, classic: room.settings.classic,
         });
       } else {
         room.game = Core.createGame({
           slots: room.slots.map((s, i) => s ? { kind: 'human', name: s.name } : { kind: 'bot', name: 'Bot ' + Core.PLAYER_NAMES[i] }),
           target: room.settings.target, botLevel: room.settings.botLevel, fog: room.settings.fog,
+          botHandoff: room.settings.botHandoff, classic: room.settings.classic,
         });
       }
       room.acc = 0; room.last = Date.now(); room.tick = 0;
@@ -143,7 +145,7 @@
         case 'create': {
           if (room) leave(c);
           if (opts.fixedCode && rooms.size) return send(c, { t: 'error', msg: 'Esta sala já existe.' });
-          const r = { code: newCode(), slots: [null, null, null, null], host: -1, settings: { target: 7000, botLevel: 'normal', fog: true }, game: null, loop: null };
+          const r = { code: newCode(), slots: [null, null, null, null], host: -1, settings: { target: 7000, botLevel: 'normal', fog: true, botHandoff: false, classic: false }, game: null, loop: null };
           rooms.set(r.code, r);
           join(c, r, m.name);
           break;
@@ -156,7 +158,7 @@
           const st = m.settings || {};
           const r = {
             code: newCode(), type: 'tv', slots: [null, null, null, null], host: -1, tv: c, phone: null, kinds,
-            settings: { target: [3000, 5000, 7000, 10000].includes(st.target) ? st.target : 7000, botLevel: ['easy', 'normal', 'hard'].includes(st.botLevel) ? st.botLevel : 'normal', fog: true },
+            settings: { target: [3000, 5000, 7000, 10000].includes(st.target) ? st.target : 7000, botLevel: ['easy', 'normal', 'hard'].includes(st.botLevel) ? st.botLevel : 'normal', fog: true, botHandoff: st.botHandoff === true, classic: st.classic === true },
             game: null, loop: null,
           };
           rooms.set(r.code, r);
@@ -188,6 +190,8 @@
           if ([3000, 5000, 7000, 10000].includes(s.target)) room.settings.target = s.target;
           if (['easy', 'normal', 'hard'].includes(s.botLevel)) room.settings.botLevel = s.botLevel;
           if (typeof s.fog === 'boolean') room.settings.fog = s.fog;
+          if (typeof s.botHandoff === 'boolean') room.settings.botHandoff = s.botHandoff;
+          if (typeof s.classic === 'boolean') room.settings.classic = s.classic;
           broadcast(room, lobbyMsg(room));
           break;
         }
