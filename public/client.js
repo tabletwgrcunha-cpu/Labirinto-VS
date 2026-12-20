@@ -259,13 +259,16 @@
 
   // ================= ONLINE =================
   const defaultWs = /^https?:$/.test(location.protocol) ? (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host : '';
-  $('#o-server').value = localStorage.getItem('lv-server') || defaultWs;
+  // Sem endereço de servidor = online direto entre navegadores (funciona no itch.io).
+  $('#o-server').value = localStorage.getItem('lv-server') || '';
+  let p2pHosting = false;
+  fetch('lan').then(r => r.json()).then(j => { if (j && j.server === 'labirinto-voraz' && !$('#o-server').value) $('#o-server').value = defaultWs; }).catch(() => {});
   $('#o-name').value = localStorage.getItem('lv-name') || '';
   const params = new URLSearchParams(location.search);
   if (params.get('sala')) { $('#o-code').value = params.get('sala').toUpperCase(); show('online'); }
 
   if (/claude|anthropic/.test(location.hostname)) {
-    $('#o-msg').textContent = 'Nesta página hospedada o modo online fica desativado. Para jogar online, rode o servidor do jogo (npm start) e abra o endereço dele.';
+    $('#o-msg').textContent = 'Nesta página do Claude o online fica desativado. Jogue pelo itch.io ou pelo servidor do jogo (npm start) para ter o online.';
     $('#o-create').disabled = $('#o-join').disabled = true;
   }
   $('#o-create').addEventListener('click', () => connect({ t: 'create' }));
@@ -292,19 +295,23 @@
     Sfx.unlock();
     msgEl = msgSel;
     const url = $('#o-server').value.trim();
-    if (!url) { msg('Endereço do servidor não configurado (Jogar online → Servidor).'); return; }
-    if (ws && ws.readyState === 1 && netRole === role) { ws.send(JSON.stringify(action)); return; }
+    const creating = action.t === 'create' || action.t === 'createTV';
+    if (!url && !MazeNet.available()) { msg('Não foi possível carregar a biblioteca de conexão (lib/peerjs.min.js).'); return; }
     if (ws) { ws.onclose = null; ws.close(); ws = null; }
     netRole = role;
-    msg('Conectando…');
-    try { ws = new WebSocket(url); } catch (e) { msg('Endereço inválido.'); return; }
+    p2pHosting = !url && creating;
+    msg(creating ? 'Criando sala…' : 'Conectando…');
+    try {
+      // servidor próprio → WebSocket; sem servidor → quem cria a sala vira o anfitrião (WebRTC)
+      ws = url ? MazeNet.websocket(url) : creating ? MazeNet.host() : MazeNet.guest(action.code);
+    } catch (e) { msg('Endereço inválido.'); return; }
     pendingAction = action;
     ws.onopen = () => { msg(''); ws.send(JSON.stringify(pendingAction)); };
-    ws.onerror = () => msg('Não foi possível conectar ao servidor.');
+    ws.onerror = e => msg(typeof e === 'string' ? e : 'Não foi possível conectar.');
     ws.onclose = () => {
       ws = null;
       if (NET_MODES.includes(mode) || ['lobby', 'tvlobby'].includes(current) || (current === 'phone' && !$('#ph-wait').classList.contains('hidden'))) {
-        mode = null; show(backScreen()); resetPhoneUi(); msg('Conexão perdida com o servidor.');
+        mode = null; show(backScreen()); resetPhoneUi(); msg('Conexão perdida com a sala.');
       }
     };
     ws.onmessage = ev => {
@@ -368,12 +375,11 @@
   $('#tvl-start').addEventListener('click', () => { Sfx.unlock(); wsSend({ t: 'start' }); });
   $('#tvl-leave').addEventListener('click', quitNet);
   $('#tvl-copy').addEventListener('click', () => { navigator.clipboard && navigator.clipboard.writeText($('#tvl-link').value).catch(() => {}); $('#tvl-copy').textContent = 'Copiado!'; setTimeout(() => $('#tvl-copy').textContent = 'Copiar', 1500); });
-  $('#tvl-qr').addEventListener('error', () => { $('#tvl-qr').style.display = 'none'; });
 
   async function phoneLink(code) {
     let origin = location.origin;
     if (/^(localhost|127\.|\[::1\])/.test(location.hostname)) {
-      try { const j = await (await fetch('/lan')).json(); if (j.ips && j.ips[0]) origin = location.protocol + '//' + j.ips[0] + (location.port ? ':' + location.port : ''); } catch (e) {}
+      try { const j = await (await fetch('lan')).json(); if (j.ips && j.ips[0]) origin = location.protocol + '//' + j.ips[0] + (location.port ? ':' + location.port : ''); } catch (e) {}
     }
     return origin + location.pathname + '?tv=' + code;
   }
@@ -382,12 +388,17 @@
     $('#tvl-code').textContent = m.code;
     if (tvLinkCode !== m.code) {
       tvLinkCode = m.code;
-      phoneLink(m.code).then(link => { $('#tvl-link').value = link; $('#tvl-qr').style.display = ''; $('#tvl-qr').src = 'qr.svg?d=' + encodeURIComponent(link); });
+      phoneLink(m.code).then(link => {
+        $('#tvl-link').value = link;
+        try { const q = qrcode(0, 'M'); q.addData(link); q.make(); $('#tvl-qr').innerHTML = q.createSvgTag({ cellSize: 5, margin: 2, scalable: true }); }
+        catch (e) { $('#tvl-qr').style.display = 'none'; }
+      });
     }
     const st = $('#tvl-phone');
     st.textContent = m.phone ? '📱 Celular conectado!' : '📱 Esperando o celular…';
     st.classList.toggle('ok', m.phone);
     $('#tvl-start').disabled = !m.phone;
+    $('#tvl-host').classList.toggle('hidden', !p2pHosting);
     $('#tvl-slots').innerHTML = m.kinds.map((k, i) => `<div class="slot" style="--c:${COLORS[i]}"><span class="sw"></span><span class="nm">P${i + 1} ${C.PLAYER_NAMES[i]}</span>
       <span class="who">${k === 'human' ? 'Caçador no ' + HINTS[tvSchemes[i]] + ' · Devorador no celular' : '🤖 Bot'}</span></div>`).join('');
   }
@@ -403,7 +414,7 @@
   });
   if (params.get('tv')) { $('#ph-code').value = params.get('tv').toUpperCase().slice(0, 4); show('phone'); }
   if (/claude|anthropic/.test(location.hostname)) {
-    $('#tv-msg').textContent = $('#ph-msg').textContent = 'Nesta página hospedada este modo fica desativado. Rode o servidor do jogo (npm start) e abra o endereço dele.';
+    $('#tv-msg').textContent = $('#ph-msg').textContent = 'Nesta página do Claude este modo fica desativado. Jogue pelo itch.io ou pelo servidor do jogo (npm start).';
     $('#tv-create').disabled = $('#ph-join').disabled = true;
   }
 
@@ -428,6 +439,7 @@
     $('#lb-fog').value = lobby.settings.fog ? '1' : '0';
     ['lb-target', 'lb-bot', 'lb-fog'].forEach(id => $('#' + id).disabled = !host || lobby.inGame);
     $('#lb-start').classList.toggle('hidden', !host);
+    $('#lb-host').classList.toggle('hidden', !p2pHosting);
     $('#lb-wait').classList.toggle('hidden', host);
     if (lobby.inGame && current === 'lobby') $('#lb-wait').textContent = 'Partida em andamento…';
     else $('#lb-wait').textContent = 'Aguardando o anfitrião começar…';

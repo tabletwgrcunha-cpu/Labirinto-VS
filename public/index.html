@@ -65,11 +65,11 @@
       <button id="o-join" class="big">Entrar</button>
     </div>
     <details class="adv">
-      <summary>Servidor</summary>
+      <summary>Servidor próprio (opcional)</summary>
       <label class="full">Endereço do servidor (WebSocket)
-        <input id="o-server" placeholder="ws://endereco:3000">
+        <input id="o-server" placeholder="vazio = conexão direta entre navegadores">
       </label>
-      <p class="muted small">O modo online precisa do servidor do jogo rodando (<code>npm start</code>). Quando a página é aberta pelo próprio servidor, o endereço já vem preenchido.</p>
+      <p class="muted small">Deixe vazio: o online funciona direto entre os navegadores, inclusive no itch.io, e quem cria a sala é o anfitrião. Preencha só se você rodar o servidor do jogo (<code>npm start</code>).</p>
     </details>
     <p id="o-msg" class="msg"></p>
     <div class="row"><button class="ghost" data-go="menu">Voltar</button></div>
@@ -92,6 +92,7 @@
         <select id="lb-fog"><option value="1">Só a própria tela</option><option value="0">Mapa inteiro</option></select>
       </label>
     </div>
+    <p id="lb-host" class="muted small hidden">⚠️ Você é o anfitrião: a partida roda no seu navegador. Deixe esta aba aberta e visível.</p>
     <div class="row">
       <button id="lb-leave" class="ghost">Sair</button>
       <button id="lb-start" class="big">Começar partida</button>
@@ -117,6 +118,7 @@
       <button class="ghost" data-go="menu">Voltar</button>
       <button id="tv-create" class="big">Criar sala na TV</button>
     </div>
+    <div class="row"><button class="ghost" data-go="phone">📱 Sou o celular (Devorador)</button></div>
     <p id="tv-msg" class="msg"></p>
   </section>
 
@@ -124,12 +126,14 @@
   <section id="tvlobby" class="screen hidden">
     <h2>Sala da TV <span id="tvl-code" class="code"></span></h2>
     <div class="tvl-box">
-      <img id="tvl-qr" alt="QR code para abrir o controle no celular">
+      <div id="tvl-qr" role="img" aria-label="QR code para abrir o controle no celular"></div>
       <div class="tvl-info">
         <p>No celular, leia o QR code ou abra o link:</p>
         <div class="row wrap"><input id="tvl-link" readonly class="link"><button id="tvl-copy" class="ghost">Copiar</button></div>
-        <p class="muted small">O celular precisa estar na mesma rede Wi-Fi do computador (ou o servidor precisa estar na internet).</p>
+        <p class="muted small">Funciona pela internet. No mesmo Wi-Fi a conexão costuma ser mais rápida.</p>
+        <p class="muted small">Ou abra o jogo no celular, vá em <b>Modo TV + Celular → Sou o celular</b> e digite o código.</p>
         <p id="tvl-phone" class="phone-status">📱 Esperando o celular…</p>
+        <p id="tvl-host" class="muted small hidden">⚠️ Este computador é o anfitrião da partida: deixe esta aba aberta e visível.</p>
       </div>
     </div>
     <div id="tvl-slots" class="slots"></div>
@@ -187,7 +191,11 @@
     </div>
   </section>
 </div>
+<script src="lib/peerjs.min.js"></script>
+<script src="lib/qrcode.js"></script>
 <script src="game-core.js"></script>
+<script src="rooms.js"></script>
+<script src="net.js"></script>
 <script src="client.js"></script>
 </body>
 </html>

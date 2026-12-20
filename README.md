@@ -17,14 +17,27 @@ Jogo de labirinto para 4 jogadores: **1 Devorador contra 3 Caçadores**.
 - **TV + Celular** (como no clássico de console + portátil): o computador é a "TV" e mostra as telas dos Caçadores, que jogam no teclado ou no controle. O celular é a tela do Devorador, com o mapa inteiro e um direcional na tela. Quem pegar o Devorador **pega o celular**: depois da captura há uma pausa de uns 7 segundos para passar o aparelho. A TV mostra um QR code e um link; o celular precisa estar na mesma rede Wi-Fi (o servidor mostra o endereço da rede ao iniciar). Se o celular desconectar, o jogo espera ele voltar.
 - **Online**: crie uma sala e passe o código ou o link. Lugares vazios viram bots; quem entra no meio da partida assume o lugar de um bot; quem cai vira bot.
 
-## Rodar
+O online e o TV + Celular **não precisam de servidor**: os navegadores se conectam direto (WebRTC, com a biblioteca PeerJS). Quem cria a sala é o anfitrião, e a partida roda no navegador dele, que precisa ficar com a aba aberta e visível. O serviço público e gratuito do PeerJS só serve para um aparelho encontrar o outro. Algumas redes muito fechadas (de empresa ou escola) bloqueiam a conexão direta; nesse caso, use o servidor próprio (abaixo).
+
+## Publicar no itch.io
+1. Gere o pacote: `npm run itch`, que cria `dist/labirinto-voraz-itch.zip` (não precisa de `npm install`).
+2. No itch.io, em **Edit game**: *Kind of project* = **HTML**; envie o .zip e marque **"This file will be played in the browser"**.
+3. Em *Embed options*: tamanho de 1280 × 800 (ou "Click to launch in fullscreen"), e marque **Mobile friendly** e **Fullscreen button**.
+
+Tudo funciona no itch.io: local, bots, online e TV + Celular. No TV + Celular, o QR code abre o jogo direto no celular. Se o link não abrir, abra a página do jogo no itch.io pelo celular, vá em **Modo TV + Celular → Sou o celular** e digite o código da TV.
+
+## Servidor próprio (opcional)
 ```bash
 npm install
 npm start          # http://localhost:3000  (porta via PORT=...)
 ```
-Para jogar online com amigos fora da sua rede, hospede o servidor (Render, Railway, Fly.io, uma VPS…) ou exponha a porta com um túnel (ngrok, cloudflared). O servidor entrega a página e o WebSocket na mesma porta.
+Aberto pelo servidor, o jogo usa WebSocket em vez da conexão direta, o que é útil em redes que bloqueiam WebRTC. Para jogar com amigos fora da sua rede, hospede o servidor (Render, Railway, Fly.io, uma VPS…) ou use um túnel (ngrok, cloudflared).
 
 ## Arquivos
 - `public/game-core.js` — regras, labirintos, bots (o mesmo código roda no navegador e no servidor)
 - `public/client.js` — desenho, controles, interface, cliente online
-- `server.js` — servidor HTTP + WebSocket com salas e simulação autoritativa a 60 Hz
+- `public/rooms.js` — salas e partidas online (roda no navegador do anfitrião ou no servidor)
+- `public/net.js` — conexões: direta entre navegadores (PeerJS) ou WebSocket
+- `public/lib/` — PeerJS e gerador de QR code (licença MIT)
+- `server.js` — servidor opcional: HTTP + WebSocket
+- `build-itch.js` — gera o .zip para o itch.io

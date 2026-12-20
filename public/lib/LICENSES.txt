@@ -1,0 +1,2 @@
+peerjs.min.js — PeerJS 1.5.5 (https://peerjs.com), licença MIT, Copyright (c) 2015 Michelle Bu and Eric Zhang.
+qrcode.js — qrcode-generator 2.0.4 (https://github.com/kazuhikoarase/qrcode-generator), licença MIT, Copyright (c) 2009 Kazuhiko Arase.
