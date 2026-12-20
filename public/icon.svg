@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="35%" r="75%">
+      <stop offset="0" stop-color="#2a1d63"/>
+      <stop offset="1" stop-color="#0a0718"/>
+    </radialGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="6" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="10" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <clipPath id="card"><rect width="512" height="512" rx="96"/></clipPath>
+    <!-- Caçador (r = 1) -->
+    <path id="hunter" d="M-.9 .78 L-.9 -.45 L-.86 -1.05 L-.41 -.6 Q0 -.8 .41 -.6 L.86 -1.05 L.9 -.45 L.9 .78 Z"/>
+  </defs>
+
+  <g clip-path="url(#card)">
+    <rect width="512" height="512" fill="url(#bg)"/>
+
+    <!-- pedaço de labirinto -->
+    <g fill="none" stroke="#9b7bff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)" opacity=".9">
+      <path d="M40 70 H210 M302 70 H472"/>
+      <path d="M40 70 V200 M472 70 V200"/>
+      <path d="M110 140 H200 V170 H110 Z"/>
+      <path d="M312 140 H402 V170 H312 Z"/>
+      <path d="M256 70 V170"/>
+      <path d="M40 442 H472"/>
+      <path d="M40 312 V442 M472 312 V442"/>
+      <path d="M110 372 H180"/>
+      <path d="M332 372 H402"/>
+    </g>
+    <!-- pastilhas -->
+    <g fill="#ffe9c4">
+      <rect x="66" y="96" width="12" height="12" rx="2"/>
+      <rect x="226" y="96" width="12" height="12" rx="2"/>
+      <rect x="274" y="96" width="12" height="12" rx="2"/>
+      <rect x="434" y="96" width="12" height="12" rx="2"/>
+      <rect x="66" y="406" width="12" height="12" rx="2"/>
+      <rect x="434" y="406" width="12" height="12" rx="2"/>
+      <rect x="200" y="406" width="12" height="12" rx="2"/>
+      <rect x="300" y="406" width="12" height="12" rx="2"/>
+    </g>
+    <circle cx="72" cy="250" r="16" fill="#fff6d0" filter="url(#glow)"/>
+
+    <!-- Caçadores: azul, rosa e laranja -->
+    <g transform="translate(398 238) scale(40)">
+      <use href="#hunter" fill="#ff6fd8"/>
+      <ellipse cx="-.3" cy="-.12" rx=".22" ry=".24" fill="#fff"/><ellipse cx=".42" cy="-.12" rx=".22" ry=".24" fill="#fff"/>
+      <circle cx="-.42" cy="-.1" r=".11" fill="#120d24"/><circle cx=".3" cy="-.1" r=".11" fill="#120d24"/>
+      <path d="M-.6 -.5 L-.15 -.32 M.6 -.5 L.15 -.32" stroke="#120d24" stroke-width=".12" stroke-linecap="round"/>
+      <path d="M-.5 .35 H.5 L.32 .55 L.14 .38 H-.14 L-.32 .55 Z" fill="#fff"/>
+    </g>
+    <g transform="translate(456 330) scale(34)">
+      <use href="#hunter" fill="#ff9d2e"/>
+      <ellipse cx="-.3" cy="-.12" rx=".22" ry=".24" fill="#fff"/><ellipse cx=".42" cy="-.12" rx=".22" ry=".24" fill="#fff"/>
+      <circle cx="-.42" cy="-.1" r=".11" fill="#120d24"/><circle cx=".3" cy="-.1" r=".11" fill="#120d24"/>
+      <path d="M-.6 -.5 L-.15 -.32 M.6 -.5 L.15 -.32" stroke="#120d24" stroke-width=".12" stroke-linecap="round"/>
+      <path d="M-.5 .35 H.5 L.32 .55 L.14 .38 H-.14 L-.32 .55 Z" fill="#fff"/>
+    </g>
+    <g transform="translate(372 336) scale(46)">
+      <use href="#hunter" fill="#3f8cff"/>
+      <ellipse cx="-.3" cy="-.12" rx=".22" ry=".24" fill="#fff"/><ellipse cx=".42" cy="-.12" rx=".22" ry=".24" fill="#fff"/>
+      <circle cx="-.42" cy="-.1" r=".11" fill="#120d24"/><circle cx=".3" cy="-.1" r=".11" fill="#120d24"/>
+      <path d="M-.6 -.5 L-.15 -.32 M.6 -.5 L.15 -.32" stroke="#120d24" stroke-width=".12" stroke-linecap="round"/>
+      <path d="M-.5 .35 H.5 L.32 .55 L.14 .38 H-.14 L-.32 .55 Z" fill="#fff"/>
+    </g>
+
+    <!-- Devorador (vermelho, de coroa) -->
+    <g transform="translate(200 300) scale(112)">
+      <circle r="1" fill="#ff4040" filter="url(#soft)"/>
+      <ellipse cx="-.36" cy="-.42" rx=".32" ry=".2" transform="rotate(-34 -.36 -.42)" fill="#fff" opacity=".28"/>
+      <path d="M-.62 -.8 L-.62 -1.32 L-.28 -1.04 L0 -1.42 L.28 -1.04 L.62 -1.32 L.62 -.8 Z" fill="#ffd23f" stroke="#7a4b00" stroke-width=".07" stroke-linejoin="round"/>
+      <circle cx="0" cy="-1.2" r=".08" fill="#ff4060"/>
+      <ellipse cx="-.18" cy="-.2" rx=".2" ry=".26" fill="#fff"/><ellipse cx=".46" cy="-.2" rx=".2" ry=".26" fill="#fff"/>
+      <circle cx="-.06" cy="-.2" r=".11" fill="#120d24"/><circle cx=".58" cy="-.2" r=".11" fill="#120d24"/>
+      <ellipse cx=".2" cy=".42" rx=".44" ry=".3" fill="#2a0614"/>
+      <path d="M-.06 .13 L.08 .13 L.01 .28 Z M.32 .13 L.46 .13 L.39 .28 Z" fill="#fff"/>
+      <path d="M.0 .66 Q.2 .58 .4 .66" stroke="#ff8a8a" stroke-width=".07" fill="none" stroke-linecap="round"/>
+    </g>
+  </g>
+</svg>

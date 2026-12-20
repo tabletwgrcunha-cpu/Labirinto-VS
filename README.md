@@ -22,7 +22,8 @@ O online e o TV + Celular **não precisam de servidor**: os navegadores se conec
 ## Publicar no itch.io
 1. Gere o pacote: `npm run itch`, que cria `dist/labirinto-voraz-itch.zip` (não precisa de `npm install`).
 2. No itch.io, em **Edit game**: *Kind of project* = **HTML**; envie o .zip e marque **"This file will be played in the browser"**.
-3. Em *Embed options*: tamanho de 1280 × 800 (ou "Click to launch in fullscreen"), e marque **Mobile friendly** e **Fullscreen button**.
+3. Em *Cover image*, use `art/cover-630x500.png`. O ícone fica em `art/icon-512.png` (e `public/icon.svg`).
+4. Em *Embed options*: tamanho de 1280 × 800 (ou "Click to launch in fullscreen"), e marque **Mobile friendly** e **Fullscreen button**.
 
 Tudo funciona no itch.io: local, bots, online e TV + Celular. No TV + Celular, o QR code abre o jogo direto no celular. Se o link não abrir, abra a página do jogo no itch.io pelo celular, vá em **Modo TV + Celular → Sou o celular** e digite o código da TV.
 
@@ -41,3 +42,4 @@ Aberto pelo servidor, o jogo usa WebSocket em vez da conexão direta, o que é �
 - `public/lib/` — PeerJS e gerador de QR code (licença MIT)
 - `server.js` — servidor opcional: HTTP + WebSocket
 - `build-itch.js` — gera o .zip para o itch.io
+- `art/` — ícone (64 a 512 px) e capa do itch.io (630 × 500)
