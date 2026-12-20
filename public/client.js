@@ -479,9 +479,18 @@
   let TS = 20, DPR = 1, CW = 300, CH = 300, mazeCache = { key: '' };
 
   function resize() {
-    const hudH = Math.max(64, $('#hud').getBoundingClientRect().height || 0);
-    CW = Math.max(200, Math.floor(window.innerWidth - 16));
-    CH = Math.max(200, Math.floor(window.innerHeight - hudH - 28 - (isTouch ? 180 : 0)));
+    // Celular deitado: placar numa coluna à esquerda, mapa no meio com a altura toda, direcional à direita.
+    // Em pé: placar em cima, mapa com a largura toda, direcional embaixo.
+    const land = isTouch && window.innerWidth > window.innerHeight;
+    document.body.classList.toggle('land-touch', land);
+    const hud = $('#hud').getBoundingClientRect();
+    if (land) {
+      CW = Math.max(160, Math.floor(window.innerWidth - (hud.width || 118) - 16 - 8 - 182));
+      CH = Math.max(160, Math.floor(window.innerHeight - 16));
+    } else {
+      CW = Math.max(160, Math.floor(window.innerWidth - 16));
+      CH = Math.max(160, Math.floor(window.innerHeight - Math.max(48, hud.height || 0) - 24 - (isTouch ? 182 : 0)));
+    }
     DPR = Math.min(2, window.devicePixelRatio || 1);
     cv.width = CW * DPR; cv.height = CH * DPR;
     cv.style.width = CW + 'px'; cv.style.height = CH + 'px';
@@ -769,11 +778,66 @@
     }
   }
 
+  // Celular quando o Devorador é um bot: não há tela do Devorador para mostrar.
+  function botOnPhone(s, now) {
+    return mode === 'phone' && s && s.phase !== 'over' && !rolling(now) && s.players[s.eater].kind === 'bot';
+  }
+  function wrapText(text, maxW) {
+    const words = text.split(' '), lines = [];
+    let line = '';
+    for (const w of words) {
+      const t = line ? line + ' ' + w : w;
+      if (ctx.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t;
+    }
+    if (line) lines.push(line);
+    return lines;
+  }
+  function drawBotNotice(s, now) {
+    const e = s.eater, p = s.players[e], col = COLORS[e];
+    ctx.fillStyle = '#0b0820'; ctx.fillRect(0, 0, CW, CH);
+    ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.strokeRect(1.5, 1.5, CW - 3, CH - 3);
+    const rows = [
+      ['P' + (e + 1) + ' ' + p.name, col, 0.085, 900],
+      ['é o Devorador agora, e ele é um bot.', '#ffffff', 0.055, 800],
+      ['Bots não usam o celular, então não tem a tela dele aqui.', '#c9c4ff', 0.045, 600],
+      ['Quando alguém pegar o Devorador, quem pegou joga por este celular.', '#ffd23f', 0.045, 700],
+    ];
+    // diminui tudo até caber na tela
+    let base = Math.min(CW, CH * 1.1), layout;
+    for (let tries = 0; tries < 12; tries++) {
+      const r = base * 0.13;
+      let h = r * 2.75;
+      layout = rows.map(([text, color, k, weight]) => {
+        const size = Math.max(11, Math.round(base * k));
+        ctx.font = `${weight} ${size}px Trebuchet MS, sans-serif`;
+        const lines = wrapText(text, CW * 0.88);
+        h += lines.length * size * 1.25 + size * 0.45;
+        return { lines, color, size, weight };
+      });
+      if (h <= CH * 0.94) { layout.r = r; layout.h = h; break; }
+      base *= 0.9;
+      layout.r = r; layout.h = h;
+    }
+    const r = layout.r, cx = CW / 2;
+    let y = Math.max(8, (CH - layout.h) / 2) + r * 1.45;
+    drawEater(cx, y + Math.sin(now / 300) * r * 0.06, r, col, 'down', now / 1000, true);
+    ctx.font = `${Math.round(r * 0.75)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('🤖', cx + r * 1.15, y + r * 0.75);
+    y += r * 1.3;
+    for (const row of layout) {
+      ctx.font = `${row.weight} ${row.size}px Trebuchet MS, sans-serif`;
+      ctx.fillStyle = row.color; ctx.textBaseline = 'top';
+      for (const line of row.lines) { ctx.fillText(line, cx, y); y += row.size * 1.25; }
+      y += row.size * 0.45;
+    }
+  }
+
   function render(s, now) {
     const m = C.MAZES[s.maze];
     if (cv.width !== CW * DPR) resize();
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     ctx.clearRect(0, 0, CW, CH);
+    if (botOnPhone(s, now)) { drawBotNotice(s, now); return; }
     let sx = 0, sy = 0;
     if (shake > 0) { sx = (Math.random() - 0.5) * shake; sy = (Math.random() - 0.5) * shake; shake *= 0.88; if (shake < 0.5) shake = 0; }
     ctx.translate(sx, sy);
@@ -873,6 +937,7 @@
         if (mazeChanged) resize();
         render(s, now);
         renderHud(s, now);
+        $('#pad').classList.toggle('hidden', !isTouch || botOnPhone(s, now));
         if (s.phase === 'over') showGameOver(s);
         else if (overShown) { overShown = false; hideOverlay(); }
       }

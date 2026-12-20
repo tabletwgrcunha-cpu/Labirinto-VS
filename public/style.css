@@ -76,6 +76,14 @@ label.full { width: min(420px, 92vw); }
 #pad button { padding: 0; font-size: 22px; background: #241d4dcc; color: #fff; box-shadow: none; border-radius: 14px; touch-action: none; }
 #pad [data-dir=up] { grid-area: 1 / 2; } #pad [data-dir=left] { grid-area: 2 / 1; } #pad [data-dir=right] { grid-area: 2 / 3; } #pad [data-dir=down] { grid-area: 3 / 2; }
 #topbtns { position: fixed; bottom: 8px; left: 8px; display: flex; gap: 6px; z-index: 5; }
+/* celular deitado */
+body.land-touch #game { flex-direction: row; align-items: stretch; }
+body.land-touch #hud { grid-template-columns: 1fr; width: 118px; flex: none; align-content: start; gap: 4px; }
+body.land-touch .card { padding: 3px 6px 5px; }
+body.land-touch .card .sc { font-size: 16px; }
+body.land-touch .card .role { display: none; }
+body.land-touch #stage { align-items: center; justify-content: flex-start; }
+body.land-touch #pad { top: 50%; bottom: auto; transform: translateY(-50%); }
 @media (max-width: 600px) {
   .card .sc { font-size: 16px; }
   .card .role { display: none; }
