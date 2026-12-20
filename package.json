@@ -1,0 +1,16 @@
+{
+  "name": "labirinto-voraz",
+  "version": "1.0.0",
+  "description": "Labirinto Voraz - 1 Devorador contra 3 Caçadores",
+  "main": "index.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "qrcode": "^1.5.4",
+    "ws": "^8.23.4"
+  }
+}

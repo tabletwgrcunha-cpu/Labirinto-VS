@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Labirinto Voraz</title>
+<meta name="claude:search" content="Jogo de labirinto para até 4 jogadores: um Devorador come pastilhas enquanto três Caçadores tentam pegá-lo, e quem pega vira o Devorador e leva 1.600 pontos. Dá para jogar contra bots, com amigos no mesmo teclado ou controle, ou online. Visual neon escuro com cores fixas por jogador: vermelho, azul, rosa e laranja. Lembra os jogos de perseguição em labirinto estilo arcade.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- MENU -->
+  <section id="menu" class="screen">
+    <div class="logo">
+      <div class="logo-top">LABIRINTO</div>
+      <div class="logo-bot">VORAZ</div>
+      <div class="logo-sub">1 Devorador · 3 Caçadores · quem pega vira o Devorador</div>
+    </div>
+    <div class="chips">
+      <span class="chip" style="--c:#ff4040">P1</span><span class="chip" style="--c:#3f8cff">P2</span><span class="chip" style="--c:#ff6fd8">P3</span><span class="chip" style="--c:#ff9d2e">P4</span>
+    </div>
+    <div class="menu-buttons">
+      <button class="big" data-go="local">Jogar local / contra bots</button>
+      <button class="big" data-go="online">Jogar online</button>
+      <button class="big" data-go="tvsetup">Modo TV + Celular</button>
+      <button class="big ghost" data-go="help">Como jogar</button>
+    </div>
+  </section>
+
+  <!-- LOCAL -->
+  <section id="local" class="screen hidden">
+    <h2>Partida local</h2>
+    <p class="muted">Cada jogador tem sempre a mesma cor. O primeiro Devorador é sorteado.</p>
+    <div id="local-slots" class="slots"></div>
+    <div class="opts">
+      <label>Pontos para vencer
+        <select id="l-target"><option>3000</option><option>5000</option><option selected>7000</option><option>10000</option></select>
+      </label>
+      <label>Dificuldade dos bots
+        <select id="l-bot"><option value="easy">Fácil</option><option value="normal" selected>Normal</option><option value="hard">Difícil</option></select>
+      </label>
+      <label>Visão dos Caçadores
+        <select id="l-fog"><option value="on" selected>Só a própria tela</option><option value="off">Mapa inteiro</option></select>
+      </label>
+    </div>
+    <div class="row">
+      <button class="ghost" data-go="menu">Voltar</button>
+      <button id="l-start" class="big">Começar</button>
+    </div>
+  </section>
+
+  <!-- ONLINE -->
+  <section id="online" class="screen hidden">
+    <h2>Jogar online</h2>
+    <label class="full">Seu nome
+      <input id="o-name" maxlength="14" placeholder="Seu apelido">
+    </label>
+    <div class="row wrap">
+      <button id="o-create" class="big">Criar sala</button>
+    </div>
+    <div class="or">ou entre numa sala</div>
+    <div class="row wrap">
+      <input id="o-code" maxlength="4" placeholder="CÓDIGO" class="code-input">
+      <button id="o-join" class="big">Entrar</button>
+    </div>
+    <details class="adv">
+      <summary>Servidor</summary>
+      <label class="full">Endereço do servidor (WebSocket)
+        <input id="o-server" placeholder="ws://endereco:3000">
+      </label>
+      <p class="muted small">O modo online precisa do servidor do jogo rodando (<code>npm start</code>). Quando a página é aberta pelo próprio servidor, o endereço já vem preenchido.</p>
+    </details>
+    <p id="o-msg" class="msg"></p>
+    <div class="row"><button class="ghost" data-go="menu">Voltar</button></div>
+  </section>
+
+  <!-- LOBBY -->
+  <section id="lobby" class="screen hidden">
+    <h2>Sala <span id="lb-code" class="code"></span></h2>
+    <p class="muted">Passe o código ou o link para os amigos. Lugares vazios viram bots.</p>
+    <div class="row wrap"><input id="lb-link" readonly class="link"><button id="lb-copy" class="ghost">Copiar link</button></div>
+    <div id="lb-slots" class="slots"></div>
+    <div class="opts">
+      <label>Pontos para vencer
+        <select id="lb-target"><option>3000</option><option>5000</option><option>7000</option><option>10000</option></select>
+      </label>
+      <label>Dificuldade dos bots
+        <select id="lb-bot"><option value="easy">Fácil</option><option value="normal">Normal</option><option value="hard">Difícil</option></select>
+      </label>
+      <label>Visão dos Caçadores
+        <select id="lb-fog"><option value="1">Só a própria tela</option><option value="0">Mapa inteiro</option></select>
+      </label>
+    </div>
+    <div class="row">
+      <button id="lb-leave" class="ghost">Sair</button>
+      <button id="lb-start" class="big">Começar partida</button>
+    </div>
+    <p id="lb-wait" class="muted">Aguardando o anfitrião começar…</p>
+  </section>
+
+  <!-- TV: configuração -->
+  <section id="tvsetup" class="screen hidden">
+    <h2>Modo TV + Celular</h2>
+    <p class="muted">Como no clássico: os <b>Caçadores jogam no computador</b>, cada um com a própria tela, e o <b>Devorador joga no celular</b>, vendo o mapa inteiro. Quem pegar o Devorador <b>pega o celular</b>!</p>
+    <p class="muted small">Escolha o teclado ou controle de cada jogador para quando ele for Caçador. Na vez dele de ser Devorador, ele joga pelo celular.</p>
+    <div id="tv-slots" class="slots"></div>
+    <div class="opts">
+      <label>Pontos para vencer
+        <select id="tv-target"><option>3000</option><option>5000</option><option selected>7000</option><option>10000</option></select>
+      </label>
+      <label>Dificuldade dos bots
+        <select id="tv-bot"><option value="easy">Fácil</option><option value="normal" selected>Normal</option><option value="hard">Difícil</option></select>
+      </label>
+    </div>
+    <div class="row">
+      <button class="ghost" data-go="menu">Voltar</button>
+      <button id="tv-create" class="big">Criar sala na TV</button>
+    </div>
+    <p id="tv-msg" class="msg"></p>
+  </section>
+
+  <!-- TV: sala esperando o celular -->
+  <section id="tvlobby" class="screen hidden">
+    <h2>Sala da TV <span id="tvl-code" class="code"></span></h2>
+    <div class="tvl-box">
+      <img id="tvl-qr" alt="QR code para abrir o controle no celular">
+      <div class="tvl-info">
+        <p>No celular, leia o QR code ou abra o link:</p>
+        <div class="row wrap"><input id="tvl-link" readonly class="link"><button id="tvl-copy" class="ghost">Copiar</button></div>
+        <p class="muted small">O celular precisa estar na mesma rede Wi-Fi do computador (ou o servidor precisa estar na internet).</p>
+        <p id="tvl-phone" class="phone-status">📱 Esperando o celular…</p>
+      </div>
+    </div>
+    <div id="tvl-slots" class="slots"></div>
+    <div class="row">
+      <button id="tvl-leave" class="ghost">Sair</button>
+      <button id="tvl-start" class="big" disabled>Começar partida</button>
+    </div>
+  </section>
+
+  <!-- CELULAR: controle do Devorador -->
+  <section id="phone" class="screen hidden">
+    <h2>📱 Controle do Devorador</h2>
+    <p class="muted">Este celular é a tela do Devorador: mostra o mapa inteiro. Quando alguém pegar o Devorador, passe o celular para essa pessoa.</p>
+    <div id="ph-joinbox" class="row wrap">
+      <input id="ph-code" maxlength="4" placeholder="CÓDIGO" class="code-input">
+      <button id="ph-join" class="big">Conectar</button>
+    </div>
+    <p id="ph-wait" class="phone-status hidden">✅ Conectado à sala <span id="ph-code-shown" class="code"></span>! Aguardando a TV começar…</p>
+    <p id="ph-msg" class="msg"></p>
+    <div class="row"><button class="ghost" data-go="menu">Menu</button></div>
+  </section>
+
+  <!-- HELP -->
+  <section id="help" class="screen hidden">
+    <h2>Como jogar</h2>
+    <ul class="help">
+      <li><b>Um Devorador contra três Caçadores.</b> O Devorador é sorteado no começo.</li>
+      <li><b>Cores fixas:</b> P1 é sempre <span style="color:#ff4040">vermelho</span>, P2 <span style="color:#3f8cff">azul</span>, P3 <span style="color:#ff6fd8">rosa</span> e P4 <span style="color:#ff9d2e">laranja</span>, seja Devorador ou Caçador.</li>
+      <li><b>1.600 pontos:</b> quem começa como Devorador já ganha 1.600. Se o Devorador é pego, esses 1.600 passam para quem pegou, e <b>quem pegou vira o novo Devorador</b>.</li>
+      <li>Pastilha: 10 pts. Superpastilha: 50 pts e deixa os Caçadores vulneráveis por alguns segundos. Comer Caçadores em sequência vale 200, 400, 800 e 1.600.</li>
+      <li>Quando o labirinto fica limpo, a partida segue num labirinto novo com o mesmo Devorador.</li>
+      <li><b>Telas:</b> o Devorador vê o mapa inteiro. Cada Caçador tem a <b>própria tela</b>, que segue ele pelo labirinto, e os Caçadores veem as telas uns dos outros, mas não o resto do mapa.</li>
+      <li><b>Mesmo aparelho:</b> se o Devorador e algum Caçador jogam no mesmo aparelho, a tela se divide: telas dos Caçadores em cima e o mapa inteiro embaixo. Se você só tem Caçadores, aparecem só as telas deles. No online, cada um vê de acordo com o próprio papel.</li>
+      <li>Vence quem chegar primeiro aos pontos da partida.</li>
+      <li><b>Modo TV + Celular:</b> como no clássico, os Caçadores jogam no computador e o Devorador joga no celular. Quem pegar o Devorador pega o celular. Precisa do servidor do jogo rodando.</li>
+      <li><b>Controles:</b> setas ou WASD (ou IJKL), controle (direcional/analógico), ou toque/deslize no celular. <b>P</b> ou <b>Esc</b> pausa a partida local.</li>
+    </ul>
+    <div class="row"><button class="ghost" data-go="menu">Voltar</button></div>
+  </section>
+
+  <!-- GAME -->
+  <section id="game" class="screen hidden">
+    <div id="hud"></div>
+    <div id="stage">
+      <canvas id="cv"></canvas>
+      <div id="banner" class="hidden"></div>
+      <div id="overlay" class="hidden"></div>
+    </div>
+    <div id="pad" class="hidden">
+      <button data-dir="up">▲</button><button data-dir="left">◀</button><button data-dir="right">▶</button><button data-dir="down">▼</button>
+    </div>
+    <div id="topbtns">
+      <button id="btn-mute" class="tiny" title="Som">🔊</button>
+      <button id="btn-pause" class="tiny" title="Pausar / sair">⏸</button>
+    </div>
+  </section>
+</div>
+<script src="game-core.js"></script>
+<script src="client.js"></script>
+</body>
+</html>
